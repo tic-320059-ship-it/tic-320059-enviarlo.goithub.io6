@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Multiplicador de Matrices - Interactivo</title>
+  <style>
+    :root{--bg:#0f0f14;--card:#16161b;--accent:#7b2cbf;--text:#e6e6e6}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter, system-ui, sans-serif;background:linear-gradient(135deg,#0b0b0f 0%, #111217 100%);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+    .app{max-width:980px;width:100%;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:12px;box-shadow:0 10px 30px rgba(2,6,23,.6);padding:20px}
+    h1{margin:0 0 10px;font-size:22px;color:var(--accent)}
+    .controls{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+    .panel{background:var(--card);padding:12px;border-radius:10px;flex:1;min-width:220px}
+    label{display:block;font-size:13px;margin-bottom:6px;color:#cfcbe0}
+    input[type=number]{width:72px;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text)}
+    button{background:var(--accent);border:none;color:white;padding:8px 12px;border-radius:8px;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06)}
+    .matrices{display:flex;gap:12px;flex-wrap:wrap}
+    .matrix-box{background:#0b0b0f;padding:12px;border-radius:10px;min-width:220px}
+    table{border-collapse:collapse;margin-top:8px}
+    td,th{border:1px solid rgba(255,255,255,0.06);padding:6px 8px;text-align:center}
+    input.cell{width:60px;padding:6px;border-radius:6px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text);text-align:center}
+    .result{margin-top:14px}
+    .row{display:flex;gap:8px;align-items:center}
+    .footer{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .note{font-size:13px;color:#bdb8d6}
+    @media(max-width:720px){.matrices{flex-direction:column}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Multiplicador de matrices — Interactivo</h1>
+    <p class="note">Define el tamaño de cada matriz, rellena los valores o genera aleatorios y presiona <strong>Multiplicar</strong>.</p>
+
+    <div class="controls">
+      <div class="panel">
+        <strong>Matriz A</strong>
+        <div class="row" style="margin-top:8px">
+          <label>Filas: <input id="aRows" type="number" min="1" value="2"></label>
+          <label>Columnas: <input id="aCols" type="number" min="1" value="3"></label>
+          <button onclick="generarA()">Generar A</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <strong>Matriz B</strong>
+        <div class="row" style="margin-top:8px">
+          <label>Filas: <input id="bRows" type="number" min="1" value="3"></label>
+          <label>Columnas: <input id="bCols" type="number" min="1" value="2"></label>
+          <button onclick="generarB()">Generar B</button>
+        </div>
+      </div>
+
+      <div class="panel" style="min-width:160px;align-self:center">
+        <div class="row">
+          <button onclick="multiplicar()">Multiplicar</button>
+          <button class="ghost" onclick="limpiarTodo()">Limpiar</button>
+        </div>
+        <div style="margin-top:8px" class="row">
+          <button class="ghost" onclick="rellenarAleatorio()">Aleatorio</button>
+          <button class="ghost" onclick="descargarResultado()">Descargar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="matrices">
+      <div class="matrix-box" id="boxA">
+        <strong>Matriz A</strong>
+        <div id="matA"></div>
+      </div>
+
+      <div class="matrix-box" id="boxB">
+        <strong>Matriz B</strong>
+        <div id="matB"></div>
+      </div>
+
+      <div class="matrix-box" id="boxR">
+        <strong>Resultado (A × B)</strong>
+        <div id="matR"></div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div id="mensaje" class="note"></div>
+    </div>
+  </div>
+
+<script>
+  function crearTabla(rows, cols, containerId, prefix){
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+    const table = document.createElement('table');
+    for(let r=0;r<rows;r++){
+      const tr = document.createElement('tr');
+      for(let c=0;c<cols;c++){
+        const td = document.createElement('td');
+        const inp = document.createElement('input');
+        inp.type = 'number'; inp.className = 'cell'; inp.value = 0;
+        inp.id = `${prefix}_${r}_${c}`;
+        td.appendChild(inp);
+        tr.appendChild(td);
+      }
+      table.appendChild(tr);
+    }
+    container.appendChild(table);
+  }
+
+  function generarA(){
+    const r = Math.max(1, parseInt(document.getElementById('aRows').value)||1);
+    const c = Math.max(1, parseInt(document.getElementById('aCols').value)||1);
+    crearTabla(r,c,'matA','A');
+    showMensaje(`Matriz A: ${r}×${c} creada.`);
+  }
+
+  function generarB(){
+    const r = Math.max(1, parseInt(document.getElementById('bRows').value)||1);
+    const c = Math.max(1, parseInt(document.getElementById('bCols').value)||1);
+    crearTabla(r,c,'matB','B');
+    showMensaje(`Matriz B: ${r}×${c} creada.`);
+  }
+
+  function obtenerMatriz(prefix){
+    const cells = document.querySelectorAll(`[id^="${prefix}_"]`);
+    if(cells.length===0) return null;
+    // Detect dims
+    let maxR=0,maxC=0;
+    cells.forEach(inp=>{
+      const parts = inp.id.split('_');
+      const r = parseInt(parts[1]);
+      const c = parseInt(parts[2]);
+      maxR = Math.max(maxR,r);
+      maxC = Math.max(maxC,c);
+    });
+    const rows = maxR+1, cols = maxC+1;
+    const M = Array.from({length:rows}, ()=>Array(cols).fill(0));
+    cells.forEach(inp=>{
+      const parts = inp.id.split('_');
+      const r = parseInt(parts[1]), c = parseInt(parts[2]);
+      M[r][c] = Number(inp.value) || 0;
+    });
+    return M;
+  }
+
+  function multiplicar(){
+    const A = obtenerMatriz('A');
+    const B = obtenerMatriz('B');
+    if(!A || !B){ showMensaje('Primero genera ambas matrices.'); return; }
+    const aRows = A.length, aCols = A[0].length;
+    const bRows = B.length, bCols = B[0].length;
+    if(aCols !== bRows){ showMensaje(`Incompatibles: A tiene ${aCols} columnas pero B tiene ${bRows} filas.`); return; }
+    const R = Array.from({length:aRows}, ()=>Array(bCols).fill(0));
+    for(let i=0;i<aRows;i++){
+      for(let j=0;j<bCols;j++){
+        let sum = 0;
+        for(let k=0;k<aCols;k++) sum += A[i][k]*B[k][j];
+        R[i][j] = sum;
+      }
+    }
+    mostrarResultado(R);
+    showMensaje(`Multiplicación lista: Resultado ${aRows}×${bCols}`);
+  }
+
+  function mostrarResultado(R){
+    const container = document.getElementById('matR');
+    container.innerHTML = '';
+    const table = document.createElement('table');
+    for(let i=0;i<R.length;i++){
+      const tr = document.createElement('tr');
+      for(let j=0;j<R[0].length;j++){
+        const td = document.createElement('td');
+        td.textContent = R[i][j];
+        tr.appendChild(td);
+      }
+      table.appendChild(tr);
+    }
+    container.appendChild(table);
+  }
+
+  function rellenarAleatorio(){
+    const A = document.querySelectorAll('[id^="A_"]');
+    const B = document.querySelectorAll('[id^="B_"]');
+    if(A.length===0 && B.length===0){ showMensaje('Primero genera las matrices.'); return; }
+    A.forEach(inp=> inp.value = Math.floor(Math.random()*11)-5 );
+    B.forEach(inp=> inp.value = Math.floor(Math.random()*11)-5 );
+    showMensaje('Matrices rellenadas con valores aleatorios (-5 a 5).');
+  }
+
+  function limpiarTodo(){
+    document.getElementById('matA').innerHTML='';
+    document.getElementById('matB').innerHTML='';
+    document.getElementById('matR').innerHTML='';
+    showMensaje('Matrices limpiadas.');
+  }
+
+  function showMensaje(txt){
+    const m = document.getElementById('mensaje');
+    m.textContent = txt;
+  }
+
+  function descargarResultado(){
+    const Rtable = document.querySelector('#matR table');
+    if(!Rtable){ showMensaje('No hay resultado para descargar.'); return; }
+    const rows = [];
+    for(const tr of Rtable.rows){
+      const vals = Array.from(tr.cells).map(td=>td.textContent);
+      rows.push(vals.join(','));
+    }
+    const csv = rows.join('\n');
+    const blob = new Blob([csv], {type:'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'resultado.csv'; a.click(); URL.revokeObjectURL(url);
+    showMensaje('Resultado descargado (resultado.csv).');
+  }
+
+  // Generar tablas por defecto al cargar
+  generarA(); generarB();
+</script>
+<script>
+function generarMatrices(){const r1=document.getElementById('r1').value;const c1=document.getElementById('c1').value;const r2=document.getElementById('r2').value;const c2=document.getElementById('c2').value;if(c1!=r2){alert('Las columnas de A deben ser iguales a las filas de B');return;}crearTabla('A',r1,c1);crearTabla('B',r2,c2);}function crearTabla(id,r,c){let html='<table>';for(let i=0;i<r;i++){html+='<tr>';for(let j=0;j<c;j++){html+=`<td><input id="${id}_${i}_${j}" type="number" value="0"></td>`;}html+='</tr>';}html+='</table>';document.getElementById('mat'+id).innerHTML=html;}function multiplicar(){const r1=document.getElementById('r1').value;const c1=document.getElementById('c1').value;const r2=document.getElementById('r2').value;const c2=document.getElementById('c2').value;let A=[],B=[],R=[];for(let i=0;i<r1;i++){A[i]=[];for(let j=0;j<c1;j++){A[i][j]=parseFloat(document.getElementById(`A_${i}_${j}`).value);}}for(let i=0;i<r2;i++){B[i]=[];for(let j=0;j<c2;j++){B[i][j]=parseFloat(document.getElementById(`B_${i}_${j}`).value);}}for(let i=0;i<r1;i++){R[i]=[
+</html>
